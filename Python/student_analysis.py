@@ -52,3 +52,102 @@ print(
 # Overall average marks
 print("\nOVERALL AVERAGE MARKS")
 print(round(valid_marks["marks_obtained"].mean(), 2))
+
+
+# LOW ATTENDANCE ANALYSIS
+
+# Loading the cleaned attendance dataset
+attendance = pd.read_csv(
+    "Dataset/student_attendance_cleaned.csv"
+)
+
+# Selecting valid attendance records
+valid_attendance = attendance[
+    ~attendance["invalid_attendance"]
+].copy()
+
+# Finding students with attendance below 75%
+low_attendance = valid_attendance[
+    valid_attendance["attendance_percentage"] < 75
+]
+
+print("\nTOTAL STUDENTS WITH VALID ATTENDANCE")
+print(valid_attendance["student_id"].nunique())
+
+print("\nSTUDENTS WITH LOW ATTENDANCE")
+print(low_attendance[
+    ["student_id", "days_present",
+     "days_absent", "attendance_percentage"]
+])
+
+print("\nNUMBER OF STUDENTS WITH LOW ATTENDANCE")
+print(low_attendance["student_id"].nunique())
+
+print("\nAVERAGE ATTENDANCE")
+print(
+    round(
+        valid_attendance["attendance_percentage"].mean(),
+        2
+    )
+)
+
+# COMBINED DATASET
+
+students = pd.read_csv("Dataset/students.csv")
+
+# Removing invalid attendance records
+valid_attendance = attendance[
+    ~attendance["invalid_attendance"]
+].copy()
+
+attendance_final = valid_attendance[
+    ["student_id", "attendance_percentage"]
+]
+
+# Removing invalid and missing marks
+valid_marks = marks[
+    marks["marks_obtained"].between(0, 100)
+].copy()
+
+# Calculating average marks for each student
+student_average = (
+    valid_marks.groupby("student_id")["marks_obtained"]
+    .mean()
+    .reset_index()
+)
+
+# Renaming the column
+student_average = student_average.rename(
+    columns={"marks_obtained": "average_marks"}
+)
+
+# Combining student details and average marks
+student_analysis = pd.merge(
+    students,
+    student_average,
+    on="student_id",
+    how="left"
+)
+
+# Adding attendance information
+student_analysis = pd.merge(
+    student_analysis,
+    attendance_final,
+    on="student_id",
+    how="left"
+)
+
+# Displaying combined dataset
+print("\nCOMBINED STUDENT DATA")
+print(student_analysis.head())
+
+print("\nCOMBINED DATASET SIZE")
+print(student_analysis.shape)
+
+# Saving final dataset
+student_analysis.to_csv(
+    "Dataset/student_analysis_final.csv",
+    index=False
+)
+
+print("\nCOMBINED DATASET SAVED SUCCESSFULLY")
